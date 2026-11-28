@@ -22,7 +22,12 @@ if os.path.exists(".env"):
     for _line in open(".env", encoding="utf-8"):
         _k, _sep, _v = _line.strip().partition("=")
         if _sep and _k and not _k.startswith("#"):
-            os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
+            _name = _k.strip()
+            _val = _v.strip().strip('"').strip("'")
+            # .env fills in missing or empty values; an explicitly-set non-empty env var (e.g. from
+            # docker-compose at evaluation) always wins.
+            if _name not in os.environ or not os.environ[_name]:
+                os.environ[_name] = _val
 
 mod_name, cls_name = os.environ.get("MEMORY_IMPL", "memory:MemorySystem").split(":")
 SYSTEM = getattr(importlib.import_module(mod_name), cls_name)()
